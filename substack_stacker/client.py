@@ -45,32 +45,34 @@ def fetch_post_list(subdomain, limit=None, delay=1.5):
     session = _make_session()
     url = ARCHIVE_URL.format(subdomain=subdomain)
     posts = []
-    offset = 0
+    cursor = None
 
     # First request to check if publication exists
     resp = _request_with_retry(session, url, params={
-        "sort": "new", "offset": 0, "limit": PAGE_SIZE
+        "sort": "new", "limit": PAGE_SIZE
     })
     if resp.status_code == 404:
         raise ValueError(f"Publication '{subdomain}' not found")
 
-    batch = resp.json()
+    data = resp.json()
+    batch = data["posts"]
+    cursor = data.get("nextCursor")
     if not batch:
         return []
 
     posts.extend(batch)
-    offset += PAGE_SIZE
 
     pbar = tqdm(desc="Fetching post list", unit=" posts", initial=len(posts))
 
-    while len(batch) == PAGE_SIZE and (limit is None or len(posts) < limit):
+    while cursor and (limit is None or len(posts) < limit):
         time.sleep(delay)
         resp = _request_with_retry(session, url, params={
-            "sort": "new", "offset": offset, "limit": PAGE_SIZE
+            "sort": "new", "cursor": cursor, "limit": PAGE_SIZE
         })
-        batch = resp.json()
+        data = resp.json()
+        batch = data["posts"]
+        cursor = data.get("nextCursor")
         posts.extend(batch)
-        offset += PAGE_SIZE
         pbar.update(len(batch))
 
     pbar.update(0)

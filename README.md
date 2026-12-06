@@ -2,6 +2,13 @@
 
 Combine Substack posts into a single .docx file. All posts, stacked into one document, like a little book.
 
+## Substack API change
+
+The archive API now returns an object containing `posts` and `nextCursor`,
+and uses a `cursor` parameter for pagination. The previous offset-based
+requests return an error. The stacker follows the cursor until the archive is
+exhausted (or the requested post limit is reached).
+
 ## Setup
 
 ```bash
